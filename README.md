@@ -1,0 +1,1 @@
+# app-ai-specs-compraventaturnos
