@@ -1,0 +1,246 @@
+openapi: 3.0.3
+info:
+  title: Compraventa de Turnos API
+  version: 1.0.0
+  description: >
+    API for managing users, shifts and shift offers for doctors.
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      operationId: getHealth
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /users/me:
+    get:
+      summary: Get current user profile
+      operationId: getCurrentUser
+      responses:
+        "200":
+          description: Current user info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /shifts:
+    get:
+      summary: List shifts for current user
+      operationId: listMyShifts
+      parameters:
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2025-11"
+      responses:
+        "200":
+          description: List of shifts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Shift"
+
+  /offers:
+    get:
+      summary: List available offers
+      operationId: listOffers
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pendiente, validado, cerrado]
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "2025-11"
+      responses:
+        "200":
+          description: List of offers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Offer"
+
+    post:
+      summary: Create a new offer for a shift
+      operationId: createOffer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOfferInput"
+      responses:
+        "201":
+          description: Offer created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+
+  /offers/{offerId}/accept:
+    post:
+      summary: Accept an offer (take/buy the shift)
+      operationId: acceptOffer
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Offer accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+
+  /admin/offers/{offerId}/validate:
+    post:
+      summary: Validate or reject an offer (admin only)
+      operationId: validateOffer
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  enum: [validar, rechazar]
+      responses:
+        "200":
+          description: Offer validation updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [adjunto, admin]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Shift:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        type:
+          type: string
+          enum: [manana, tarde, festivo_manana, festivo_tarde]
+        service:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Offer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        shiftId:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum: [vendo, compro, cambio]
+        status:
+          type: string
+          enum: [pendiente, validado, rechazado, cerrado]
+        notes:
+          type: string
+          nullable: true
+        matchedUserId:
+          type: string
+          format: uuid
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateOfferInput:
+      type: object
+      required: [shiftId, mode]
+      properties:
+        shiftId:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum: [vendo, compro, cambio]
+        notes:
+          type: string
+          nullable: true
